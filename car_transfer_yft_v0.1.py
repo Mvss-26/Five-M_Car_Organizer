@@ -46,9 +46,9 @@ files {
 #---------------------------------------------------------------------------------------------
 
 
-City_Name = 'Selfmade' # if a carfolder doesn't already exist, this field must be filled in
-resource_folder = Path(r'D:\backups\junk\SelfMade\Self Made RP WL')
-cars_folder = Path(r'D:\backups\junk\script_server\txData\ESXLegacy_E3291E.base\resources\[streams]\[cars]') # path for car packs
+City_Name = '' # if a carfolder doesn't already exist, this field must be filled in
+resource_folder = Path(r'')#resources / or a folder with only cars in it
+cars_folder = Path(r'') # path for car packs
 Debug = False # adds debugging to 
 Folder_Combine = True # turn this off, if all you want to do is combine audio files and or clean up your files
 clean_up = True # deletes empty folders
