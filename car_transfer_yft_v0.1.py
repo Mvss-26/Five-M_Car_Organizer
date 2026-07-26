@@ -1,5 +1,5 @@
 from pathlib import Path
-import os,re,shutil,logging
+import os,re,shutil,logging,time
 logging.basicConfig(filename='carfile',level=logging.DEBUG,format='%(message)s')
 logging.disable(logging.DEBUG)
 
@@ -87,6 +87,12 @@ addies = []
 pack_number = 0
 pack_ext = '_' + str(pack_number)
 addons_only_folders = []
+
+
+
+if Debug == True:
+    print(f'Debug mode is on! all debug files can be found at {Path(Path.home / 'carfile')} ')
+    time.sleep(5)
 
 
 #-------------------------------------------------------------------------------------------------
