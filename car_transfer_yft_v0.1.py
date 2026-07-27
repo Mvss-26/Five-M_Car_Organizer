@@ -1,7 +1,7 @@
 from pathlib import Path
 import os,re,shutil,logging,time
 logging.basicConfig(filename='carfile',level=logging.DEBUG,format='%(message)s')
-logging.disable(logging.DEBUG)
+#logging.disable(logging.DEBUG)
 
 
 fxmanifest = '''
@@ -46,9 +46,9 @@ files {
 #---------------------------------------------------------------------------------------------
 
 
-City_Name = '' # if a carfolder doesn't already exist, this field must be filled in
-resource_folder = Path(r'')#resources / or a folder with only cars in it
-cars_folder = Path(r'') # path for car packs
+City_Name = 'SelfMade' # if a carfolder doesn't already exist, this field must be filled in
+resource_folder = Path(r'D:\backups\junk\Selfmade Test Server\txData\ESXLegacy_C76236.base\resources\[streams]\[cars]\LSPD')#resources / or a folder with only cars in it
+cars_folder = Path(r'D:\backups\junk\script_server\txData\ESXLegacy_E3291E.base\resources\[streams]\[cars]') # path for car packs
 Debug = False # adds debugging to 
 Folder_Combine = True # turn this off, if all you want to do is combine audio files and or clean up your files
 clean_up = True # deletes empty folders
@@ -178,7 +178,7 @@ if Folder_Combine == True:
                 
             spawns_re_obj = re.compile(r'(?<=<modelName>).*(?=</modelName>)',re.IGNORECASE).findall(file)
             txd_re_obj = re.compile(r'(?<=<txdName>).*(?=</txdName>)', re.IGNORECASE).search(file)
-            extra_txds = re.compile(r'(?<=<parent>).*(?=</parent>)').findall(file)
+            parent_txds = re.compile(r'<parent>.*?</child>',re.IGNORECASE | re.DOTALL).findall(file)
             anim_dict = re.compile(r'(?<=<animConvRoofDictName>).*(?=</animConvRoofDictName>)',re.IGNORECASE).search(file)
         else:
             pass
@@ -240,7 +240,21 @@ if Folder_Combine == True:
                         spawn_meta.setdefault(spawn, {'pack_path': pack_path})
                         spawn_meta.get(spawn).setdefault('stream_path', pack_stream)
                         spawn_meta.get(spawn).setdefault('data_path', pack_data)
-                        spawn_meta.get(spawn).setdefault('extra_txds', extra_txds)
+                        
+                        if parent_txds != None:
+                            for p in parent_txds:
+                                child = re.compile(r'(?<=<child>).*?(?=</child>)').search(p)
+                                parent = re.compile(r'(?<=<parent>).*?(?=</parent>)').search(p)
+                                if child != None:
+                                    if child.group() in spawn_meta.keys():
+
+                                        if spawn_meta.get(child.group()):
+                                            spawn_meta.get(child.group()).setdefault('extra_txds',[(parent.group() + '.ytd')])
+                                            print(spawn_meta.get(child.group()).get('extra_txds'))
+                                            if (parent.group() + '.ytd') not in spawn_meta.get(child.group()).get('extra_txds'):
+                                                spawn_meta.get(child.group()).get('extra_txds').append(parent.group() + '.ytd')
+                                                print(spawn_meta.get(child.group()).get('extra_txds'))
+                            
                         #Path.mkdir(pack_stream,exist_ok='True',parents='True')
                         print(f'{spawn_meta.get(spawn).get('stream_path')}')
                         
@@ -250,14 +264,33 @@ if Folder_Combine == True:
                             with open(Path(folder) / 'carcols.meta', 'r', encoding='UTF-8') as file:
                                 file =  file.read()
                                 
-                            carcols_re_obj = re.compile(r'(?<=<kitName>).*?(?=<kitName>)',re.IGNORECASE | re.DOTALL).findall(file)
-                            if carcols_re_obj != None and len(carcols_re_obj) >= 2:
-                                for kit in carcols_re_obj:
-                                    re_kitName = re.compile(r'(?<=\d{3}_).*(?=_modkit</kitName>)',re.IGNORECASE).search(kit)
-                                    addies = re.compile(r'(?<=<modelName>).*(?=</modelName>)').findall(kit)
-                                    if str(re_kitName.group()).lower() == spawn.lower() and addies != None:
-                                        spawn_meta.get(spawn).setdefault('add_ons',addies)
+                                carcols_re_obj = re.compile(r'(?<=_).*(?=_modkit</kitName>)').findall(file)
+                                if len(carcols_re_obj) == 1:
+                                    model = re.compile(r'(?<=<modelName>).*(?=</modelName>)').findall(file)
+                                    addies = model
+                                    if carcols_re_obj[0] in spawn_meta.keys():
+                                        spawn_meta.get(carcols_re_obj[0]).setdefault('add_ons',list(model))
+                                elif len(carcols_re_obj) >= 2:
+                                    kit_re_name = re.compile(r'<kitName>.*?(?=<kitName>)',re.IGNORECASE | re.DOTALL).findall(file)
+                                    kit_re_name_last = re.compile(fr'{re.escape(carcols_re_obj[-1])}_modkit</kitName>.*?(?=</CVehicleModelInfoVarGlobal>)',re.IGNORECASE | re.DOTALL).search(file)
+                                    if kit_re_name != None and len(kit_re_name) >=2:
+                                        for kit in kit_re_name:
+                                            kitName = re.compile(r'(?<=_).*(?=_modkit</kitName>)').search(kit)
+                                            model = re.compile(r'(?<=<modelName>).*(?=</modelName>)').findall(kit)
+                                            if model != None:
+                                                if kitName.group() in spawn_meta.keys():
+                                                    spawn_meta.get(kitName.group()).setdefault('add_ons',model)
+                                                    
+                                        if kit_re_name_last != None and kit_re_name_last.group():
+                                            print(kit_re_name_last.group())
+                                            kit = re.compile(r'.*(?=_modkit</kitName>)',re.IGNORECASE).search(kit_re_name_last.group())
+                                            model = re.compile(r'(?<=<modelName>).*(?=</modelName>)').findall(kit_re_name_last.group())
+                                            print(kit)
+                                            if kit.group() != None and kit.group() in spawn_meta.keys():
+                                                spawn_meta.get(kit.group()).setdefault('add_ons',model)
 
+                                            
+                                    
                         for f in files:
                             if '.meta' in f:
                                 Path.mkdir(Path(spawn_meta.get(spawn).get('data_path')),exist_ok='True',parents='True')
@@ -266,8 +299,6 @@ if Folder_Combine == True:
                                 pass
             else:
                 pass
-                            
-                            
                     
 
             
@@ -279,7 +310,7 @@ if Folder_Combine == True:
         if '.yft' in str(files) or '.ycd' in str(files):
             for f in files:
                 for v in spawn_meta:
-                    
+
                     
                     v_re = re.compile(fr'{re.escape(v)}(.ytd|.yft|_hi.yft|\+hi.ytd|\+hi.yft|_hi.ytd)',re.IGNORECASE).search(f)
                     
@@ -310,6 +341,13 @@ if Folder_Combine == True:
                             if (str(addons) + '.yft') == f or (str(addons) + '.ytd') ==f:
                                 Path(Path(spawn_meta.get(v).get('stream_path'))/ 'addons').mkdir(exist_ok='True',parents='True')
                                 shutil.copy(Path(folder) / f,  Path(Path(spawn_meta.get(v).get('stream_path'))/ 'addons'))
+                    elif spawn_meta.get(v).get('extra_txds') != None and f in spawn_meta.get(v).get('extra_txds'):
+                        shutil.copy(Path(folder) / f, spawn_meta.get(v).get('stream_path'))
+                        print(f)
+                        
+                        
+                        
+                        
                                 
 if clean_up == True:                    
     for folder,subfolder,files in os.walk(cars_folder):
