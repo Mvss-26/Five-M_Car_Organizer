@@ -48,7 +48,7 @@ files {
 
 City_Name = '' # if a carfolder doesn't already exist, this field must be filled in
 resource_folder = Path(r'')#resources / or a folder with only cars in it
-cars_folder = Path(r') # path for car packs
+cars_folder = Path(r'') # path for car packs
 Debug = False # adds debugging to 
 Folder_Combine = True # turn this off, if all you want to do is combine audio files and or clean up your files
 clean_up = True # deletes empty folders
@@ -361,6 +361,9 @@ if clean_up == True:
             
         if len(subfolder) == 1 and 'addons' in subfolder and len(files) == 0:
             addons_only_folders += [folder]
+        if '_Pack' in str(folder).split('\\')[-1]:
+            if 'data' in subfolder and 'stream' in subfolder and not 'fxmanifest.lua' in files:
+                Path(Path(folder) / 'fxmanifest.lua').write_text(fxmanifest)
         
             
     if len(addons_only_folders) != 0:
